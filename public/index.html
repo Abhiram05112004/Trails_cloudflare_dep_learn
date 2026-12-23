@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore six illustrated national park hikes and inspect the Cloudflare API behind each search and bookmark.">
+  <title>Trailbase — Explore trails</title>
+  <link rel="icon" href="/logo.svg">
+  <link rel="preload" as="font" type="font/woff2" href="/dm-sans.woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap header-inner">
+      <a class="brand" href="/"><img src="/logo.svg" width="44" height="36" alt="">Trailbase</a>
+      <nav aria-label="Trail collections">
+        <a href="#explore" id="nav-explore" aria-current="page"><svg aria-hidden="true"><use href="/icons.svg#compass"/></svg>Explore</a>
+        <a href="#saved" id="nav-saved"><svg aria-hidden="true"><use href="/icons.svg#bookmark"/></svg>Saved <span id="saved-count" hidden></span></a>
+      </nav>
+      <div class="api-tools">
+        <span id="status" role="status">Connecting</span>
+        <button class="outline" id="inspect" aria-label="Open API inspector">
+          <svg aria-hidden="true"><use href="/icons.svg#code-xml"/></svg><span>API Inspector</span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="headline">
+      <div class="wrap">
+        <h1 id="headline">Find your next trail</h1>
+        <p>Discover handpicked hikes across America’s national parks.</p>
+        <form role="search" id="search">
+          <svg aria-hidden="true"><use href="/icons.svg#search"/></svg>
+          <input type="search" name="q" maxlength="80" aria-label="Search trails, parks, or states" placeholder="Search trails, parks, or states…" autocomplete="off">
+          <button type="submit" class="primary">Search</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="wrap results" aria-labelledby="heading">
+      <div class="toolbar">
+        <div class="title">
+          <h2 id="heading">Explore trails</h2>
+          <span id="count" aria-live="polite"></span>
+        </div>
+        <div class="controls">
+          <label class="outline filter">
+            <svg aria-hidden="true"><use href="/icons.svg#mountain"/></svg>
+            <span>Difficulty</span>
+            <svg aria-hidden="true"><use href="/icons.svg#chevron-down"/></svg>
+            <select name="difficulty" form="search" aria-label="Difficulty">
+              <option value="">All difficulties</option>
+              <option>Easy</option>
+              <option>Moderate</option>
+              <option>Hard</option>
+            </select>
+          </label>
+          <label class="outline filter">
+            <svg aria-hidden="true"><use href="/icons.svg#route"/></svg>
+            <span>Distance</span>
+            <svg aria-hidden="true"><use href="/icons.svg#chevron-down"/></svg>
+            <select name="distance" form="search" aria-label="Distance">
+              <option value="">Any distance</option>
+              <option value="short">Under 3 mi</option>
+              <option value="medium">3–5 mi</option>
+              <option value="long">Over 5 mi</option>
+            </select>
+          </label>
+          <div class="views" role="group" aria-label="Display trails as">
+            <button aria-label="Grid view" aria-pressed="true" id="grid"><svg aria-hidden="true"><use href="/icons.svg#layout-grid"/></svg></button>
+            <button aria-label="List view" aria-pressed="false" id="list"><svg aria-hidden="true"><use href="/icons.svg#list"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="filters-summary" hidden>
+        <span id="summary"></span>
+        <button id="clear">Clear all <svg aria-hidden="true"><use href="/icons.svg#x"/></svg></button>
+      </div>
+      <div id="cards" aria-busy="true"></div>
+      <div id="empty" hidden>
+        <h3></h3>
+        <p></p>
+        <button class="primary"></button>
+      </div>
+      <p class="error" role="alert" hidden></p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span>Trailbase · Sample trail data</span>
+    <button id="guide"><svg aria-hidden="true"><use href="/icons.svg#cloud"/></svg>How to deploy on Cloudflare</button>
+  </footer>
+
+  <template id="card">
+    <article>
+      <div class="photo"><img alt=""></div>
+      <div class="info">
+        <div class="row">
+          <h3><button class="open"></button></h3>
+          <span class="rating"><svg aria-hidden="true"><use href="/icons.svg#star"/></svg><span></span></span>
+        </div>
+        <p class="location"><svg aria-hidden="true"><use href="/icons.svg#map-pin"/></svg><span></span></p>
+        <div class="facts">
+          <span class="level"></span>
+          <span><svg aria-hidden="true"><use href="/icons.svg#route"/></svg><span class="length"></span></span>
+          <span><svg aria-hidden="true"><use href="/icons.svg#clock"/></svg><span class="time"></span></span>
+        </div>
+      </div>
+      <button class="save"><svg aria-hidden="true"><use href="/icons.svg#bookmark"/></svg></button>
+    </article>
+  </template>
+
+  <dialog id="detail" aria-labelledby="trail-name">
+    <button class="close" aria-label="Close details" autofocus><svg aria-hidden="true"><use href="/icons.svg#x"/></svg></button>
+    <img class="cover" alt="">
+    <div class="panel">
+      <h2 id="trail-name"></h2>
+      <p class="park"></p>
+      <div class="facts"></div>
+      <p class="description"></p>
+      <small>Demo data. Check current park conditions and permit requirements before hiking.</small>
+      <button class="primary save"><svg aria-hidden="true"><use href="/icons.svg#bookmark"/></svg><span></span></button>
+      <p class="error" role="alert" hidden></p>
+    </div>
+  </dialog>
+
+  <dialog id="inspector" aria-labelledby="api-heading">
+    <button class="close" aria-label="Close inspector" autofocus><svg aria-hidden="true"><use href="/icons.svg#x"/></svg></button>
+    <div class="panel">
+      <h2 id="api-heading">API Inspector</h2>
+      <p>Each row is a real request from this tab to the Worker. Choose a request to see what the server sent back.</p>
+      <div id="log"></div>
+      <p id="explanation"></p>
+      <div class="row"><strong>Response</strong><a id="raw" target="_blank" rel="noopener">Open JSON <svg aria-hidden="true"><use href="/icons.svg#arrow-up-right"/></svg></a></div>
+      <pre id="json" tabindex="0"></pre>
+      <button class="outline" id="learn"><svg aria-hidden="true"><use href="/icons.svg#cloud"/></svg>Deploy this app</button>
+    </div>
+  </dialog>
+
+  <dialog id="instructions" aria-labelledby="deploy-heading">
+    <button class="close" aria-label="Close guide" autofocus><svg aria-hidden="true"><use href="/icons.svg#x"/></svg></button>
+    <div class="panel">
+      <h2 id="deploy-heading">Deploy on Cloudflare</h2>
+      <p>Cloudflare serves the files in <code>public/</code> and runs <code>src/worker.js</code> for API requests. Both share one address.</p>
+      <ol>
+        <li>Install Node.js 24 LTS and open a terminal in the downloaded project folder with <code>package.json</code>.</li>
+        <li>Install dependencies and preview locally.<pre>npm ci
+npm run dev</pre>Open the local URL, try a search, then press Ctrl+C in the terminal to stop the server.</li>
+        <li>Choose an unused Worker name in <code>wrangler.jsonc</code>. Sign in to your Cloudflare account and check the selected account.<pre>npx wrangler login
+npx wrangler whoami</pre></li>
+        <li>When ready to publish publicly, run<pre>npm run deploy</pre>Wrangler creates the bookmark storage and prints your website URL. Open it and try the API Inspector.</li>
+      </ol>
+      <small>Review Cloudflare usage limits before publishing. See README.md in the project for details.</small>
+    </div>
+  </dialog>
+</body>
+</html>
